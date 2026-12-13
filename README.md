@@ -3,20 +3,21 @@
 
 ![Retromon — Rewind your system](docs/assets/banner.svg)
 
+<img src="docs/assets/logo.svg" alt="Retromon terminal and history logo" width="80">
+
 # Retromon
 
 **Look back at the spike you just missed.**
 
-A lightweight terminal system monitor with CPU/RAM rewind.<br/>
-Record recent activity, revisit a timestamp, and inspect the processes behind it.
+A Python terminal monitor that keeps recent CPU and RAM history.<br/>
+Rewind to a recorded moment and inspect the processes behind a slowdown.
 
-[**Get started**](#quick-start) · [**Features**](#features) · [**Benchmarks**](#benchmarks) · [**Documentation**](#documentation) · [**Report an issue**][issues-link]
+[**Get started**](#quick-start) · [**Features**](#features) · [**Engineering**](#engineering-highlights) · [**Benchmarks**](#benchmarks) · [**Documentation**](#documentation) · [**Report an issue**][issues-link]
 
 [![Python 3.10 or later][python-badge]](pyproject.toml)
 [![Tests][tests-badge]][ci-link]
 [![MIT license][license-badge]](LICENSE)
 [![Runtime dependency: psutil][runtime-badge]](pyproject.toml)
-[![GitHub stars][stars-badge]][stars-link]
 
 </div>
 
@@ -35,6 +36,9 @@ Record recent activity, revisit a timestamp, and inspect the processes behind it
 
 - [Why Retromon](#why-retromon)
 - [Features](#features)
+- [The dashboard](#the-dashboard)
+- [Engineering highlights](#engineering-highlights)
+- [Technology stack](#technology-stack)
 - [Quick start](#quick-start)
 - [Keyboard controls](#keyboard-controls)
 - [Benchmarks](#benchmarks)
@@ -42,9 +46,10 @@ Record recent activity, revisit a timestamp, and inspect the processes behind it
 - [How it works](#how-it-works)
 - [Documentation](#documentation)
 - [Development](#development)
+- [Current boundaries](#current-boundaries)
 - [FAQ](#faq)
 - [Contributing](#contributing)
-- [License](#license)
+- [License and author](#license-and-author)
 
 </details>
 
@@ -81,6 +86,10 @@ Retromon keeps recent CPU and RAM activity in memory while you work. Move backwa
   </tr>
 </table>
 
+## The dashboard
+
+The live screen above combines current readings with recorded history. Rewind changes the selected snapshot while the background collector continues sampling.
+
 ### 01 · Rewind to the moment
 
 Press <kbd>←</kbd> or <kbd>H</kbd> to inspect an earlier sample. The timestamp and recorded values remain selected as the collector continues running. Press <kbd>Space</kbd> to return to live monitoring.
@@ -112,6 +121,30 @@ The history buffer retains **600 snapshots** and overwrites its oldest entries a
 [Back to top](#readme-top)
 
 </div>
+
+## Engineering highlights
+
+| Challenge | Implementation | Explore the source |
+| :--- | :--- | :--- |
+| Keep history bounded | A lock-protected ring buffer retains 600 snapshots and overwrites the oldest entries. Sequence IDs identify samples independently of their physical slot. | [`RingBuffer`](app.py) · [History tests](tests/test_app.py) |
+| Keep rewind stable as new data arrives | The UI selects a sequence ID, rather than a moving offset. If that sample expires, it reports the change and selects the oldest retained snapshot. | [`run_app`](app.py) · [Selection regression tests](tests/test_app.py) |
+| Retain useful process context | Take the union of the top 20 CPU and top 20 RAM leaders. Check PID and creation time so a reused PID does not inherit another process's CPU baseline. | [`DataCollector`](app.py) |
+| Keep collection independent of navigation | A background thread collects samples. The UI redraws when its state changes, and reports collection errors and stale readings. | [`collect_history` and `run_app`](app.py) |
+| Work with real terminal input | Decode fragmented escape sequences and native Windows key bytes; restore POSIX terminal settings on exit and interruption. | [`KeyReader`](app.py) · [Terminal tests](tests/test_terminal.py) |
+| Render within terminal constraints | Separate layout from sampling; account for display width, sanitize control characters, and support compact, monochrome, and ASCII output. | [`terminal_ui.py`](terminal_ui.py) |
+
+The redraw measurements below describe one recorded comparison. They do not imply an equivalent reduction in total CPU overhead.
+
+## Technology stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| Runtime | Python 3.10+, with psutil as the only third-party runtime dependency |
+| Collection | psutil CPU/RAM readings, process identity checks, standard-library threading |
+| History | In-memory snapshots, sequence IDs, lock-protected ring buffer |
+| Interface | ANSI terminal output, native POSIX/Windows keyboard handling, adaptive layout |
+| Verification | `unittest`, POSIX pseudo-terminal integration tests, six-job GitHub Actions matrix |
+| Packaging | `pyproject.toml`, setuptools, `retromon` command-line entry point |
 
 ## Quick start
 
@@ -155,6 +188,15 @@ retromon --help
 ```
 
 A dark terminal theme works best with the colored dashboard. Use `--no-color` with a light theme or your own terminal palette.
+
+### Try the workflow
+
+1. Leave Retromon running for at least 15 seconds to collect a short history.
+2. Press <kbd>←</kbd> to select a recorded sample. The header changes to **REWIND**.
+3. Press <kbd>M</kbd> to inspect that snapshot's RAM leaders, or <kbd>C</kbd> for CPU leaders.
+4. Press <kbd>Space</kbd> to return to live readings, then <kbd>Q</kbd> to quit.
+
+History starts when the app starts. The screenshots show recorded terminal output, not a built-in sample dataset.
 
 ## Keyboard controls
 
@@ -259,6 +301,15 @@ python tools/sampling_benchmark.py --samples 60 --output docs/sampling-local.jso
 
 The app uses Python's standard library for threading, timing, input, and rendering. Keep runtime dependencies small and changes covered by relevant regression tests.
 
+## Current boundaries
+
+- **Session history only:** snapshots stay in memory and disappear when the app exits. There is no persistent recording, export, or playback from disk.
+- **Sampling, not tracing:** the collector targets one sample per second. Brief spikes and processes that start and exit between samples can be missed; load can delay collection.
+- **Selected process leaders:** snapshots retain up to 40 CPU/RAM leaders, not every scanned process. Approximately ten minutes of history depends on collection cadence.
+- **CPU and RAM scope:** no disk/network monitoring, threshold alerts, remote agents, or process termination controls.
+- **Terminal and platform coverage:** requires an interactive ANSI terminal. Windows input is implemented and CI-tested, but native interactive Windows console behavior still needs manual verification.
+- **Performance evidence:** the published numbers describe a dated Linux comparison on one shared host. They are not guarantees for other machines or workloads.
+
 ## FAQ
 
 <details>
@@ -304,9 +355,11 @@ Useful contributions include native Windows console testing, terminal-emulator c
 
 [**Report a bug**][issues-link] · [**Open a pull request**][pulls-link]
 
-## License
+## License and author
 
-[MIT](LICENSE) · Copyright © 2026 [Arman Khan][author-link].
+Built by **[Arman Khan][author-link]**.
+
+[MIT](LICENSE) · Copyright © 2026 Arman Khan.
 
 <div align="center">
 
@@ -325,9 +378,7 @@ Useful contributions include native Windows console testing, terminal-emulator c
 [tests-badge]: https://img.shields.io/github/actions/workflow/status/Arman-Khan-24/Retromon/tests.yml?branch=main&style=flat-square&label=Tests&labelColor=151c26
 [issues-link]: https://github.com/Arman-Khan-24/Retromon/issues
 [pulls-link]: https://github.com/Arman-Khan-24/Retromon/pulls
-[stars-link]: https://github.com/Arman-Khan-24/Retromon/stargazers
 [author-link]: https://github.com/Arman-Khan-24
 [python-badge]: https://img.shields.io/badge/Python-3.10%2B-83e2df?style=flat-square&labelColor=151c26&logo=python&logoColor=white
 [license-badge]: https://img.shields.io/badge/License-MIT-b0ef98?style=flat-square&labelColor=151c26
 [runtime-badge]: https://img.shields.io/badge/Runtime-psutil-83e2df?style=flat-square&labelColor=151c26
-[stars-badge]: https://img.shields.io/github/stars/Arman-Khan-24/Retromon?style=flat-square&label=Stars&color=83e2df&labelColor=151c26
