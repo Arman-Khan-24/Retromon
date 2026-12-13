@@ -1,10 +1,6 @@
 <div align="center">
 <a name="readme-top"></a>
 
-![Retromon — Rewind your system](docs/assets/banner.svg)
-
-<img src="docs/assets/logo.svg" alt="Retromon terminal and history logo" width="80">
-
 # Retromon
 
 **Look back at the spike you just missed.**
@@ -17,7 +13,6 @@ Rewind to a recorded moment and inspect the processes behind a slowdown.
 [![Python 3.10 or later][python-badge]](pyproject.toml)
 [![Tests][tests-badge]][ci-link]
 [![MIT license][license-badge]](LICENSE)
-[![Runtime dependency: psutil][runtime-badge]](pyproject.toml)
 
 </div>
 
@@ -27,7 +22,7 @@ Rewind to a recorded moment and inspect the processes behind a slowdown.
 
 ![Retromon live dashboard captured from a Linux terminal](docs/dashboard.png)
 
-<sub>Actual terminal output. CPU/RAM meters, recorded history, and sortable process leaders.</sub>
+<sub>Live terminal capture from the current application. CPU/RAM meters, recorded history, and sortable process leaders.</sub>
 
 </div>
 
@@ -211,7 +206,7 @@ History starts when the app starts. The screenshots show recorded terminal outpu
 
 ## Benchmarks
 
-[![Retromon: 28.2 MiB peak RAM, 89.9% fewer idle redraws, 600 retained snapshots, and 28 local regression tests](docs/assets/metrics.svg)](docs/BENCHMARK.md)
+[![Recorded benchmark comparing idle redraw frequency and peak resident memory of the original and updated builds](docs/assets/benchmark.svg)](docs/BENCHMARK.md)
 
 Measured on **14 November 2026** using an **Intel i3-4005U**, four logical threads, **3.74 GiB usable RAM**, Linux, Python 3.14.9, and psutil 7.2.2. The actual app ran for **eleven minutes** in a 100 × 32 pseudo-terminal with colors enabled.
 
@@ -367,18 +362,15 @@ Built by **[Arman Khan][author-link]**.
 
 [Get started](#quick-start) · [Explore the source][repo-link] · [Back to top](#readme-top)
 
-<sub>README presentation inspired by <a href="https://github.com/lobehub/lobehub#readme">LobeHub</a>.</sub>
-
 </div>
 
 <!-- Links -->
 
 [repo-link]: https://github.com/Arman-Khan-24/Retromon
 [ci-link]: https://github.com/Arman-Khan-24/Retromon/actions/workflows/tests.yml
-[tests-badge]: https://img.shields.io/github/actions/workflow/status/Arman-Khan-24/Retromon/tests.yml?branch=main&style=flat-square&label=Tests&labelColor=151c26
+[tests-badge]: https://github.com/Arman-Khan-24/Retromon/actions/workflows/tests.yml/badge.svg
 [issues-link]: https://github.com/Arman-Khan-24/Retromon/issues
 [pulls-link]: https://github.com/Arman-Khan-24/Retromon/pulls
 [author-link]: https://github.com/Arman-Khan-24
-[python-badge]: https://img.shields.io/badge/Python-3.10%2B-83e2df?style=flat-square&labelColor=151c26&logo=python&logoColor=white
-[license-badge]: https://img.shields.io/badge/License-MIT-b0ef98?style=flat-square&labelColor=151c26
-[runtime-badge]: https://img.shields.io/badge/Runtime-psutil-83e2df?style=flat-square&labelColor=151c26
+[python-badge]: https://img.shields.io/badge/Python-3.10%2B-555
+[license-badge]: https://img.shields.io/badge/License-MIT-555
